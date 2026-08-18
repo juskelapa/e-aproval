@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#125b66" />
+    <title>Approval Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      :root {
+        --ink: #182b32; --muted: #6f7e84; --line: #e5ebea; --canvas: #f7f9f8; --surface: #ffffff;
+        --teal-900: #103f47; --teal-800: #125b66; --teal-700: #13717a; --teal-100: #e1f1ef;
+        --gold: #f0aa45; --gold-soft: #fff3dc; --blue-soft: #e7f1fb; --blue: #2872ae;
+        --red-soft: #fdebea; --red: #bd4e49; --green-soft: #e5f5e9; --green: #328754;
+        --shadow: 0 14px 35px rgba(23, 47, 52, .08);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--canvas); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .hidden { display: none !important; }
+      .login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(400px, 1.15fr) minmax(420px, .85fr); }
+      .login-hero { color: white; background: radial-gradient(circle at 13% 82%, rgba(73, 174, 173, .25), transparent 31%), radial-gradient(circle at 89% 13%, rgba(85, 199, 183, .18), transparent 25%), linear-gradient(135deg, #0b3842 0%, #125b66 58%, #19777b 100%); padding: 48px clamp(44px, 8vw, 130px); display: flex; flex-direction: column; min-height: 100vh; }
+      .brand { font-size: 18px; font-weight: 750; letter-spacing: -.35px; display: flex; align-items: center; gap: 10px; color: var(--ink); }
+      .brand-light { color: #fff; }
+      .brand-mark { display: inline-grid; place-items: center; height: 28px; width: 28px; border-radius: 9px; background: #4fc0b1; color: #0d4a52; font-size: 17px; font-weight: 900; }
+      .hero-copy { max-width: 590px; margin: auto 0 54px; }
+      .eyebrow { color: #5c9395; letter-spacing: 1.55px; font-size: 10px; font-weight: 800; margin: 0 0 14px; }
+      .login-hero .eyebrow { color: #8ad5ce; }
+      .hero-copy h1 { font-size: clamp(40px, 4.6vw, 70px); line-height: 1.03; letter-spacing: -2.6px; margin: 0 0 22px; }
+      .hero-copy > p:last-child { font-size: 17px; line-height: 1.75; max-width: 480px; color: #d1e6e7; margin: 0; }
+      .process-steps { display: flex; gap: 26px; max-width: 650px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,.22); }
+      .process-steps div { display: flex; align-items: flex-start; gap: 10px; flex: 1; }
+      .process-steps span { display: inline-grid; flex: 0 0 auto; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #73d0c6; color: #0f4850; font-size: 12px; font-weight: 800; }
+      .process-steps p { margin: 0; font-size: 12px; color: #d9eeee; line-height: 1.45; }
+      .process-steps strong { color: white; }
+      .login-panel { background: #fff; display: flex; flex-direction: column; justify-content: center; padding: clamp(42px, 8vw, 100px); }
+      .login-heading { margin-bottom: 31px; }
+      .login-heading h2 { font-size: 30px; letter-spacing: -1.2px; margin: 0 0 8px; }
+      .login-heading > p:last-child { color: var(--muted); margin: 0; }
+      .form-stack { display: grid; gap: 20px; max-width: 390px; }
+      label { font-size: 12px; color: #485b60; font-weight: 700; display: grid; gap: 8px; }
+      input, select, textarea { border: 1px solid #d8e2e1; border-radius: 9px; background: white; color: var(--ink); padding: 11px 12px; outline: none; transition: border-color .18s, box-shadow .18s; width: 100%; }
+      textarea { resize: vertical; min-height: 112px; line-height: 1.55; }
+      input:focus, select:focus, textarea:focus { border-color: #42a6a0; box-shadow: 0 0 0 3px rgba(70, 168, 161, .13); }
+      .password-wrap { display: flex; position: relative; }
+      .password-wrap input { padding-right: 42px; }
+      .password-toggle { position: absolute; right: 4px; top: 4px; color: #7e9094; }
+      .icon-button { border: 0; background: transparent; border-radius: 7px; min-height: 32px; min-width: 32px; display: grid; place-items: center; color: #547078; }
+      .icon-button:hover { background: #edf4f3; color: var(--teal-800); }
+      .button { border: 1px solid transparent; border-radius: 8px; padding: 10px 15px; min-height: 39px; font-weight: 750; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s, box-shadow .15s, background .15s; }
+      .button:hover { transform: translateY(-1px); }
+      .button-primary { background: var(--teal-800); color: white; box-shadow: 0 6px 14px rgba(18,91,102,.17); }
+      .button-primary:hover { background: #0d4c56; }
+      .button-quiet { border-color: #d9e3e1; color: #386168; background: white; }
+      .button-quiet:hover { background: #f4f8f7; }
+      .button-warning { background: #d9942f; color: white; }
+      .button-danger { color: var(--red); border-color: #f0c9c6; background: white; }
+      .button-wide { width: 100%; margin-top: 4px; }
+      .sample-accounts { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 21px; max-width: 390px; color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .sample-accounts p { margin: 0; }
+      .sample-accounts strong { color: #475b5f; }
+      .text-button { padding: 0; border: none; background: transparent; color: var(--teal-700); text-decoration: underline; font-weight: 700; }
+      .mobile-brand { display: none; }
+      .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px 1fr; }
+      .sidebar { position: fixed; width: 248px; height: 100vh; background: #fff; padding: 25px 16px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 5; }
+      .workspace-chip { margin: 31px 4px 21px; display: flex; align-items: center; gap: 8px; color: #64777c; font-size: 12px; }
+      .workspace-dot { width: 8px; height: 8px; background: #4bb4a6; border-radius: 50%; box-shadow: 0 0 0 4px #e5f5f0; }
+      .workspace-dot.offline { background: #c98a3a; box-shadow: 0 0 0 4px #fbeedd; }
+      .navigation { display: grid; gap: 3px; }
+      .nav-item { border: none; background: transparent; color: #5b6e73; display: flex; align-items: center; gap: 11px; text-align: left; border-radius: 8px; padding: 10px 11px; font-size: 13px; font-weight: 650; }
+      .nav-icon { width: 19px; text-align: center; font-size: 16px; }
+      .nav-item:hover { background: #f2f7f6; color: var(--teal-800); }
+      .nav-item.active { color: var(--teal-800); background: #e7f3f1; font-weight: 800; }
+      .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line); padding-top: 16px; }
+      .sidebar-user { display: flex; gap: 10px; align-items: center; padding: 2px 6px 16px; }
+      .avatar { background: #d9efed; color: #17646d; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-size: 11px; font-weight: 850; flex: 0 0 auto; }
+      .user-name { margin: 0; font-size: 12px; font-weight: 750; color: #31484e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .user-role { margin: 3px 0 0; font-size: 11px; color: #8a999b; text-transform: capitalize; }
+      .logout-button { color: #738489; background: transparent; padding: 8px 6px; border: 0; font-size: 12px; width: 100%; text-align: left; }
+      .logout-button:hover { color: var(--red); }
+      .content-shell { grid-column: 2; min-width: 0; }
+      .topbar { height: 72px; padding: 0 clamp(24px, 4vw, 58px); background: rgba(255,255,255,.88); backdrop-filter: blur(9px); border-bottom: 1px solid #e8eeed; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 4; }
+      .breadcrumb { font-size: 12px; color: #607278; font-weight: 700; }
+      .crumb-divider { color: #bbc5c5; padding: 0 8px; }
+      #breadcrumb-detail { color: #a0aaad; font-weight: 500; }
+      .topbar-actions { display: flex; align-items: center; gap: 18px; color: #7c8d91; font-size: 12px; }
+      .avatar-top { width: 31px; height: 31px; }
+      .mobile-menu { display: none; }
+      .page-content { padding: 36px clamp(24px, 4vw, 58px) 64px; max-width: 1500px; margin: 0 auto; }
+      .page-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 28px; }
+      .page-title { margin: 0; letter-spacing: -1.05px; font-size: 27px; line-height: 1.14; }
+      .page-subtitle { margin: 8px 0 0; color: var(--muted); max-width: 620px; line-height: 1.55; }
+      .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 29px; }
+      .stat-card { background: white; border: 1px solid var(--line); box-shadow: 0 3px 10px rgba(23,47,52,.025); border-radius: 11px; padding: 19px; min-height: 128px; position: relative; overflow: hidden; }
+      .stat-card::after { content: ''; position: absolute; width: 85px; height: 85px; right: -23px; top: -25px; border-radius: 50%; background: var(--teal-100); }
+      .stat-card.gold::after { background: var(--gold-soft); }
+      .stat-card.blue::after { background: var(--blue-soft); }
+      .stat-card.green::after { background: var(--green-soft); }
+      .stat-label { color: #6c7e82; font-size: 11px; font-weight: 750; margin: 0; position: relative; z-index: 1; }
+      .stat-value { font-size: 31px; margin: 15px 0 4px; letter-spacing: -1.2px; position: relative; z-index: 1; }
+      .stat-note { margin: 0; color: #95a1a4; font-size: 11px; position: relative; z-index: 1; }
+      .layout-main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, .8fr); gap: 20px; align-items: start; }
+      .card { background: #fff; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+      .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 19px 20px 15px; }
+      .card-title { margin: 0; font-size: 15px; letter-spacing: -.3px; }
+      .card-subtitle { color: #89979a; margin: 3px 0 0; font-size: 12px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; }
+      th { text-align: left; font-size: 10px; letter-spacing: .55px; color: #8b999c; font-weight: 800; padding: 11px 20px; background: #fafcfc; border-top: 1px solid #edf0ef; border-bottom: 1px solid #edf0ef; }
+      td { padding: 15px 20px; border-bottom: 1px solid #edf1f0; font-size: 12px; color: #4a5e63; vertical-align: middle; }
+      tr:last-child td { border-bottom: none; }
+      .task-title-cell { color: #283d43; font-weight: 760; display: block; margin-bottom: 3px; }
+      .table-muted { color: #94a0a3; font-size: 11px; }
+      .badge { display: inline-flex; align-items: center; white-space: nowrap; font-size: 10px; font-weight: 800; padding: 5px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: .2px; }
+      .badge.assigned { color: #a36e20; background: var(--gold-soft); }
+      .badge.submitted { color: #26719d; background: var(--blue-soft); }
+      .badge.revision { color: #bc554e; background: var(--red-soft); }
+      .badge.validated { color: #25785d; background: var(--green-soft); }
+      .badge.verified { color: #176c63; background: var(--teal-100); }
+      .badge.pending { color: #8a6d1f; background: #fbf3da; }
+      .action-link { border: none; color: var(--teal-700); background: transparent; font-weight: 750; padding: 4px 0; font-size: 12px; }
+      .action-link:hover { color: #0d4850; text-decoration: underline; }
+      .activity-list { padding: 2px 20px 14px; }
+      .activity { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 13px 0; border-bottom: 1px solid #edf1f0; }
+      .activity:last-child { border-bottom: none; }
+      .activity-icon { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; background: var(--teal-100); color: var(--teal-700); }
+      .activity p { margin: 0; color: #52666b; font-size: 12px; line-height: 1.42; }
+      .activity strong { color: #31474d; }
+      .activity time { color: #a1adaf; font-size: 10px; display: block; margin-top: 3px; }
+      .panel-filters { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+      .filter-select { width: auto; min-width: 150px; padding: 9px 28px 9px 10px; font-size: 12px; }
+      .list-card { border-radius: 11px; border: 1px solid var(--line); background: white; overflow: hidden; }
+      .empty-state { padding: 54px 20px; text-align: center; color: #88979a; }
+      .empty-icon { width: 48px; height: 48px; display: grid; place-items: center; background: #edf6f5; color: var(--teal-700); border-radius: 16px; margin: 0 auto 13px; font-size: 20px; }
+      .empty-state h3 { color: #4c6065; margin: 0 0 5px; font-size: 15px; }
+      .empty-state p { margin: 0; font-size: 12px; }
+      .task-cards { display: grid; gap: 11px; }
+      .task-card { background: white; border: 1px solid var(--line); border-radius: 11px; padding: 18px 19px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+      .task-card:hover { border-color: #c5ddda; box-shadow: 0 5px 16px rgba(27, 68, 70, .05); }
+      .task-card h3 { font-size: 14px; margin: 0 0 6px; letter-spacing: -.15px; }
+      .task-card p { margin: 0; color: #7b8b8f; font-size: 12px; line-height: 1.5; max-width: 750px; }
+      .task-meta { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; color: #89989b; font-size: 11px; }
+      .task-card-actions { display: flex; gap: 8px; align-items: center; }
+      .role-chip { padding: 4px 7px; background: #f0f5f5; color: #668087; border-radius: 5px; font-size: 10px; font-weight: 750; text-transform: capitalize; }
+      .task-detail-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .75fr); gap: 20px; align-items: start; }
+      .detail-card { padding: 24px; }
+      .detail-card h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -1px; }
+      .detail-description { color: #596c71; line-height: 1.65; margin: 20px 0 0; white-space: pre-wrap; }
+      .detail-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 25px; padding-top: 19px; border-top: 1px solid var(--line); }
+      .meta-label { display: block; color: #93a0a2; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+      .meta-value { color: #41575d; font-size: 12px; font-weight: 700; }
+      .report-box { margin-top: 20px; padding: 17px; background: #f8fbfa; border: 1px solid #e2edeb; border-radius: 9px; }
+      .report-box h3 { margin: 0 0 9px; font-size: 13px; }
+      .report-box p { color: #52666c; line-height: 1.6; white-space: pre-wrap; margin: 0; font-size: 13px; }
+      .attachment-button { margin-top: 13px; }
+      .side-info { padding: 20px; }
+      .side-info + .side-info { border-top: 1px solid var(--line); }
+      .side-info h3 { font-size: 12px; margin: 0 0 13px; }
+      .side-info p { font-size: 12px; color: #65777c; line-height: 1.5; margin: 6px 0; }
+      .approval-note { margin-top: 9px; padding: 10px; border-radius: 7px; background: #fafcfc; color: #64777c; font-size: 12px; line-height: 1.5; white-space: pre-wrap; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .modal-backdrop { position: fixed; inset: 0; background: rgba(9, 30, 35, .42); display: grid; place-items: center; padding: 18px; z-index: 20; animation: fade .15s ease-out; }
+      .modal { background: white; width: min(610px, 100%); max-height: min(760px, calc(100vh - 36px)); overflow: auto; border-radius: 14px; box-shadow: 0 20px 60px rgba(8, 34, 39, .24); animation: rise .17s ease-out; }
+      .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 22px 24px 17px; border-bottom: 1px solid var(--line); }
+      .modal-head h2 { margin: 0; font-size: 18px; letter-spacing: -.55px; }
+      .modal-head p { margin: 5px 0 0; color: #7b8b8e; font-size: 12px; }
+      .modal-body { padding: 21px 24px; }
+      .modal-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 16px 24px 20px; }
+      .modal .form-stack { max-width: none; }
+      .file-control { border: 1px dashed #a7c9c5; background: #f8fbfa; padding: 12px; border-radius: 9px; color: #64787c; font-size: 12px; }
+      .file-control input { border: none; box-shadow: none; background: transparent; padding: 5px 0 0; }
+      .helper { color: #8a989b; margin: -1px 0 0; font-size: 11px; font-weight: 400; }
+      .account-list { display: grid; gap: 9px; }
+      .account-card { background: white; border: 1px solid var(--line); padding: 15px 17px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+      .account-detail { display: flex; gap: 10px; min-width: 0; align-items: center; }
+      .account-detail h3 { margin: 0; font-size: 13px; }
+      .account-detail p { margin: 3px 0 0; color: #869396; font-size: 11px; }
+      .account-detail .avatar { width: 34px; height: 34px; }
+      .account-actions { display: flex; align-items: center; gap: 9px; }
+      .inactive { opacity: .57; }
+      .section-label { font-size: 12px; font-weight: 800; color: #4c6065; margin: 28px 0 11px; }
+      .toast-region { position: fixed; z-index: 50; right: 20px; top: 18px; display: grid; gap: 9px; width: min(360px, calc(100vw - 40px)); }
+      .toast { color: #f4fbfb; background: #24484d; padding: 12px 15px; border-radius: 9px; box-shadow: 0 10px 27px rgba(11, 38, 42, .18); font-size: 12px; line-height: 1.4; animation: slide .2s ease-out; }
+      .toast.error { background: #a14340; }
+      .status-callout { padding: 11px 13px; border-radius: 8px; margin: 0 0 17px; color: #50686d; background: #f4f8f7; font-size: 12px; line-height: 1.5; }
+      .status-callout.revision { background: var(--red-soft); color: #97423d; }
+      .status-callout.validated { background: var(--green-soft); color: #276b50; }
+      @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes slide { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+      @media (max-width: 1080px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } .layout-main, .task-detail-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 760px) { .login-shell { grid-template-columns: 1fr; } .login-hero { display: none; } .login-panel { min-height: 100vh; padding: 35px 27px; justify-content: center; } .mobile-brand { display: flex; align-items: center; gap: 9px; color: var(--teal-800); font-weight: 800; margin-bottom: 54px; } .app-shell { display: block; } .sidebar { transform: translateX(-104%); transition: transform .22s; width: 260px; box-shadow: 10px 0 36px rgba(0,0,0,.12); } .sidebar.open { transform: translateX(0); } .content-shell { min-width: 0; } .mobile-menu { display: grid; margin-left: -6px; } .topbar { padding: 0 18px; } .topbar .breadcrumb { margin-right: auto; margin-left: 8px; } #today-label { display: none; } .page-content { padding: 25px 17px 50px; } .page-head { align-items: stretch; flex-direction: column; } .page-head .button { align-self: flex-start; } .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .stat-card { min-height: 111px; padding: 15px; } .stat-value { margin-top: 11px; font-size: 27px; } th, td { padding-left: 14px; padding-right: 14px; } .task-card { grid-template-columns: 1fr; } .task-card-actions { justify-content: flex-start; } .detail-meta { grid-template-columns: 1fr; gap: 12px; } .form-grid { grid-template-columns: 1fr; } .form-grid .full { grid-column: auto; } }
+      @media (max-width: 410px) { .stat-grid { grid-template-columns: 1fr; } .breadcrumb #breadcrumb-detail, .crumb-divider { display: none; } .account-card { align-items: flex-start; flex-direction: column; } }
+    </style>
+  </head>
+  <body>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <main id="login-view" class="login-shell">
+      <section class="login-hero" aria-label="Pengantar aplikasi">
+        <div class="brand brand-light"><span class="brand-mark">✓</span><span>Approval Hub</span></div>
+        <div class="hero-copy">
+          <p class="eyebrow">ALUR KERJA TERKENDALI</p>
+          <h1>Tugas jelas.<br />Persetujuan tuntas.</h1>
+          <p>Kelola penugasan, laporan, validasi, dan verifikasi dalam satu ruang kerja yang tersinkron real-time di semua perangkat.</p>
+        </div>
+        <div class="process-steps" aria-label="Alur persetujuan">
+          <div><span>1</span><p><strong>Atasan</strong><br />membuat tugas</p></div>
+          <div><span>2</span><p><strong>Admin</strong><br />mengirim laporan</p></div>
+          <div><span>3</span><p><strong>Atasan & Master</strong><br />memvalidasi dan verifikasi</p></div>
+        </div>
+      </section>
+      <section class="login-panel">
+        <div class="mobile-brand"><span class="brand-mark">✓</span> Approval Hub</div>
+
+        <div id="login-section">
+          <div class="login-heading">
+            <p class="eyebrow">MASUK KE WORKSPACE</p>
+            <h2>Selamat datang</h2>
+            <p>Gunakan akun Anda untuk melanjutkan.</p>
+          </div>
+          <form id="login-form" class="form-stack">
+            <label>Email
+              <input type="email" name="email" placeholder="nama@perusahaan.com" required autocomplete="email" />
+            </label>
+            <label>Kata sandi
+              <div class="password-wrap"><input id="login-password" type="password" name="password" placeholder="Masukkan kata sandi" required autocomplete="current-password" /><button class="icon-button password-toggle" type="button" aria-label="Tampilkan kata sandi">◉</button></div>
+            </label>
+            <button class="button button-primary button-wide" type="submit">Masuk ke Approval Hub <span>→</span></button>
+          </form>
+          <div class="sample-accounts">
+            <p>Sudah diundang tapi belum punya akun?</p>
+            <button type="button" class="text-button" id="show-signup">Daftar di sini</button>
+          </div>
+        </div>
+
+        <div id="signup-section" class="hidden">
+          <div class="login-heading">
+            <p class="eyebrow">DAFTAR AKUN</p>
+            <h2>Buat akun Anda</h2>
+            <p>Pakai email yang sama dengan email undangan dari Master. Nama dan peran akan otomatis mengikuti undangan tersebut.</p>
+          </div>
+          <form id="signup-form" class="form-stack">
+            <label>Email undangan
+              <input type="email" name="email" placeholder="nama@perusahaan.com" required autocomplete="email" />
+            </label>
+            <label>Buat kata sandi
+              <input type="password" name="password" placeholder="Minimal 6 karakter" required minlength="6" autocomplete="new-password" />
+            </label>
+            <label>Ulangi kata sandi
+              <input type="password" name="confirm" placeholder="Ulangi kata sandi" required minlength="6" autocomplete="new-password" />
+            </label>
+            <button class="button button-primary button-wide" type="submit">Daftar &amp; masuk <span>→</span></button>
+          </form>
+          <div class="sample-accounts">
+            <button type="button" class="text-button" id="show-login">← Kembali ke halaman masuk</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="app-view" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">✓</span><span>Approval Hub</span></div>
+        <div class="workspace-chip"><span class="workspace-dot" id="sync-dot"></span><span id="sync-label">Tersambung real-time</span></div>
+        <nav id="navigation" class="navigation" aria-label="Navigasi utama"></nav>
+        <div class="sidebar-bottom">
+          <div id="sidebar-user" class="sidebar-user"></div>
+          <button id="logout-button" class="logout-button" type="button">↗&nbsp; Keluar</button>
+        </div>
+      </aside>
+      <div class="content-shell">
+        <header class="topbar">
+          <button id="mobile-menu" class="icon-button mobile-menu" aria-label="Buka menu">☰</button>
+          <div class="breadcrumb"><span id="breadcrumb-section">Ringkasan</span><span class="crumb-divider">/</span><span id="breadcrumb-detail">Overview</span></div>
+          <div class="topbar-actions"><button class="icon-button refresh-button" type="button" data-action="refresh" aria-label="Muat ulang data" title="Muat ulang data">↻</button><span id="today-label"></span><div class="avatar avatar-top" id="top-avatar"></div></div>
+        </header>
+        <main id="page-content" class="page-content"></main>
+      </div>
+    </div>
+
+    <div id="modal-root"></div>
+
+    <script>
+      // ============================================================
+      // KONFIGURASI — ganti dua nilai berikut dengan milik proyek
+      // Supabase Anda (Project Settings → API), lalu commit & push.
+      // ============================================================
+      const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
+      const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
+      // ============================================================
+
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const state = {
+        session: null, profile: null,
+        tasks: [], profiles: [], invites: [],
+        view: 'dashboard', selectedTaskId: null, statusFilter: 'all'
+      };
+
+      const ROLE_LABEL = { master: 'Master', atasan: 'Atasan', admin: 'Admin' };
+      const STATUS_LABEL = { assigned: 'Ditugaskan', submitted: 'Menunggu Validasi', revision: 'Perlu Perbaikan', validated: 'Tervalidasi', verified: 'Terverifikasi' };
+      const STATUS_ICON = { assigned: '□', submitted: '↥', revision: '↶', validated: '✓', verified: '✦' };
+      let refreshTimer = null, refreshGen = 0, refreshQueued = false, taskChannel = null;
+
+      const $ = (selector, parent = document) => parent.querySelector(selector);
+      const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'AH';
+      const esc = (value = '') => String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' })[char]);
+      const day = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`)) : '—';
+      const moment = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—';
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+
+      function toast(message, error = false) {
+        const el = document.createElement('div');
+        el.className = `toast ${error ? 'error' : ''}`;
+        el.textContent = message;
+        $('#toast-region').append(el);
+        window.setTimeout(() => el.remove(), 4000);
+      }
+
+      function setToday() {
+        $('#today-label').textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+      }
+
+      function statusBadge(status) { return `<span class="badge ${status}">${STATUS_LABEL[status] || status}</span>`; }
+      function statusOptions(selected = 'all') { return `<option value="all" ${selected === 'all' ? 'selected' : ''}>Semua status</option>${Object.entries(STATUS_LABEL).map(([key, label]) => `<option value="${key}" ${selected === key ? 'selected' : ''}>${label}</option>`).join('')}`; }
+      function taskForId(id) { return state.tasks.find((task) => task.id === id); }
+      function profileForId(id) { return state.profiles.find((profile) => profile.id === id); }
+      function activeAdmins() { return state.profiles.filter((profile) => profile.role === 'admin' && profile.active); }
+
+      // ------------------------------------------------------------
+      // Data: refreshData() punya penjaga "generasi" supaya respons
+      // basi (mis. dari event realtime yang datang belakangan) tidak
+      // pernah menimpa balik data yang lebih baru.
+      // ------------------------------------------------------------
+      async function refreshData() {
+        const myGen = ++refreshGen;
+        const [taskResult, profileResult, inviteResult] = await Promise.all([
+          sb.from('tasks').select('*, assignee:profiles!tasks_assignee_id_fkey(id,name,email,role,active), creator:profiles!tasks_creator_id_fkey(id,name,email,role,active)').order('updated_at', { ascending: false }),
+          sb.from('profiles').select('*'),
+          state.profile.role === 'master' ? sb.from('invites').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [] })
+        ]);
+        if (taskResult.error) throw taskResult.error;
+        if (profileResult.error) throw profileResult.error;
+        if (inviteResult.error) throw inviteResult.error;
+        if (myGen !== refreshGen) return; // ada refresh yang lebih baru sudah berjalan; buang hasil basi ini
+        state.tasks = taskResult.data;
+        state.profiles = profileResult.data;
+        state.invites = inviteResult.data || [];
+      }
+
+      function queueRefresh() {
+        if (refreshQueued) return;
+        refreshQueued = true;
+        window.setTimeout(async () => {
+          refreshQueued = false;
+          try {
+            await refreshData();
+            if (!$('#modal-root').children.length) render();
+          } catch { /* akan tersinkron lagi lewat event berikutnya atau jaring pengaman interval */ }
+        }, 300);
+      }
+
+      function subscribeRealtime() {
+        if (taskChannel) sb.removeChannel(taskChannel);
+        taskChannel = sb.channel('approval-hub-sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, queueRefresh)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, queueRefresh)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'invites' }, queueRefresh)
+          .subscribe((status) => {
+            const dot = $('#sync-dot'), label = $('#sync-label');
+            if (!dot) return;
+            const ok = status === 'SUBSCRIBED';
+            dot.classList.toggle('offline', !ok);
+            if (label) label.textContent = ok ? 'Tersambung real-time' : 'Menyambung ulang…';
+          });
+      }
+
+      function startFallbackRefresh() {
+        window.clearInterval(refreshTimer);
+        refreshTimer = window.setInterval(queueRefresh, 30000); // jaring pengaman bila koneksi realtime terputus
+      }
+
+      // ------------------------------------------------------------
+      // Render
+      // ------------------------------------------------------------
+      function navItems() {
+        const items = [
+          { id: 'dashboard', icon: '▦', label: 'Ringkasan', detail: 'Overview' },
+          { id: 'tasks', icon: '☑', label: state.profile?.role === 'admin' ? 'Tugas Saya' : 'Daftar Tugas', detail: 'Manajemen Tugas' }
+        ];
+        if (state.profile?.role === 'master') items.push({ id: 'users', icon: '♙', label: 'Manajemen Akun', detail: 'Pengaturan Akses' });
+        return items;
+      }
+
+      function renderShell() {
+        $('#login-view').classList.add('hidden');
+        $('#app-view').classList.remove('hidden');
+        const nav = navItems();
+        $('#navigation').innerHTML = nav.map((item) => `<button class="nav-item ${state.view === item.id ? 'active' : ''}" data-nav="${item.id}" type="button"><span class="nav-icon">${item.icon}</span>${item.label}</button>`).join('');
+        $('#sidebar-user').innerHTML = `<div class="avatar">${initials(state.profile.name)}</div><div><p class="user-name">${esc(state.profile.name)}</p><p class="user-role">${ROLE_LABEL[state.profile.role]}</p></div>`;
+        $('#top-avatar').textContent = initials(state.profile.name);
+        const item = nav.find((entry) => entry.id === state.view) || nav[0];
+        $('#breadcrumb-section').textContent = item.label;
+        $('#breadcrumb-detail').textContent = item.detail;
+        setToday();
+      }
+
+      function render() {
+        renderShell();
+        const page = $('#page-content');
+        if (state.view === 'dashboard') page.innerHTML = dashboardTemplate();
+        if (state.view === 'tasks') page.innerHTML = tasksTemplate();
+        if (state.view === 'detail') page.innerHTML = taskDetailTemplate();
+        if (state.view === 'users') page.innerHTML = usersTemplate();
+      }
+
+      function dashboardTemplate() {
+        const tasks = state.tasks;
+        const isAdmin = state.profile.role === 'admin';
+        const isManager = state.profile.role === 'atasan';
+        const total = tasks.length;
+        const assigned = tasks.filter((task) => task.status === 'assigned' || task.status === 'revision').length;
+        const reviewing = tasks.filter((task) => task.status === 'submitted').length;
+        const complete = tasks.filter((task) => ['validated', 'verified'].includes(task.status)).length;
+        const roleIntro = isAdmin ? 'Pantau tugas Anda dan kirim laporan untuk ditinjau atasan.' : isManager ? 'Pantau penugasan dan validasi laporan dari tim admin Anda.' : 'Pantau seluruh alur persetujuan dan lakukan verifikasi final.';
+        const recent = tasks.slice(0, 5);
+        const actionTasks = tasks.filter((task) => isAdmin ? ['assigned', 'revision'].includes(task.status) : isManager ? task.status === 'submitted' && task.creator_id === state.profile.id : task.status === 'validated').slice(0, 4);
+        return `
+          <div class="page-head"><div><p class="eyebrow">${ROLE_LABEL[state.profile.role].toUpperCase()} WORKSPACE</p><h1 class="page-title">Selamat datang, ${esc(state.profile.name.split(' ')[0])}</h1><p class="page-subtitle">${roleIntro}</p></div>${['master', 'atasan'].includes(state.profile.role) ? '<button class="button button-primary" type="button" data-action="create-task">＋ Buat tugas baru</button>' : ''}</div>
+          <section class="stat-grid">
+            <article class="stat-card"><p class="stat-label">${isAdmin ? 'TOTAL TUGAS SAYA' : 'TOTAL TUGAS'}</p><h2 class="stat-value">${total}</h2><p class="stat-note">Seluruh tugas dalam akses Anda</p></article>
+            <article class="stat-card gold"><p class="stat-label">PERLU DITINDAKLANJUTI</p><h2 class="stat-value">${assigned}</h2><p class="stat-note">${isAdmin ? 'Perlu dikerjakan atau diperbaiki' : 'Belum ada laporan final'}</p></article>
+            <article class="stat-card blue"><p class="stat-label">MENUNGGU VALIDASI</p><h2 class="stat-value">${reviewing}</h2><p class="stat-note">Laporan sudah disubmit admin</p></article>
+            <article class="stat-card green"><p class="stat-label">SELESAI</p><h2 class="stat-value">${complete}</h2><p class="stat-note">Sudah tervalidasi atau terverifikasi</p></article>
+          </section>
+          <section class="layout-main">
+            <article class="card"><div class="card-header"><div><h2 class="card-title">Tugas terbaru</h2><p class="card-subtitle">Perubahan terakhir dalam ruang kerja</p></div><button class="action-link" data-nav="tasks">Lihat semua →</button></div>${recent.length ? taskTable(recent) : emptyTemplate('☑', 'Belum ada tugas', 'Tugas yang tersedia akan muncul di sini.')}</article>
+            <article class="card"><div class="card-header"><div><h2 class="card-title">Perlu perhatian</h2><p class="card-subtitle">Tindakan berikutnya untuk Anda</p></div></div>${actionTasks.length ? `<div class="activity-list">${actionTasks.map((task) => `<div class="activity"><div class="activity-icon">${STATUS_ICON[task.status]}</div><div><p><strong>${esc(task.title)}</strong><br />${attentionText(task)}</p><time>Terakhir diperbarui ${moment(task.updated_at)}</time><button class="action-link" data-action="open-task" data-id="${task.id}">Buka tugas</button></div></div>`).join('')}</div>` : emptyTemplate('✓', 'Tidak ada antrean', 'Tidak ada tindakan yang perlu dilakukan saat ini.')}</article>
+          </section>`;
+      }
+
+      function attentionText(task) {
+        if (state.profile.role === 'admin') return task.status === 'revision' ? 'Atasan meminta perbaikan laporan.' : 'Silakan siapkan laporan sebelum tenggat.';
+        if (state.profile.role === 'atasan') return 'Laporan dari admin menunggu validasi Anda.';
+        return 'Laporan tervalidasi menunggu verifikasi final.';
+      }
+
+      function taskTable(tasks) {
+        return `<div class="table-wrap"><table><thead><tr><th>TUGAS</th><th>${state.profile.role === 'admin' ? 'PEMBUAT' : 'ADMIN'}</th><th>TENGGAT</th><th>STATUS</th><th></th></tr></thead><tbody>${tasks.map((task) => `<tr><td><span class="task-title-cell">${esc(task.title)}</span><span class="table-muted">${esc(task.description.slice(0, 54))}${task.description.length > 54 ? '…' : ''}</span></td><td>${esc(state.profile.role === 'admin' ? task.creator?.name || '—' : task.assignee?.name || '—')}</td><td>${day(task.due_date)}</td><td>${statusBadge(task.status)}</td><td><button class="action-link" data-action="open-task" data-id="${task.id}">Detail</button></td></tr>`).join('')}</tbody></table></div>`;
+      }
+
+      function tasksTemplate() {
+        const title = state.profile.role === 'admin' ? 'Tugas Saya' : 'Daftar Tugas';
+        const subtitle = state.profile.role === 'admin' ? 'Kerjakan tugas dan kirimkan laporan Anda dari halaman ini.' : state.profile.role === 'atasan' ? 'Tugas yang Anda buat serta laporan dari admin.' : 'Seluruh tugas dan status persetujuan dalam organisasi.';
+        const tasks = state.statusFilter === 'all' ? state.tasks : state.tasks.filter((task) => task.status === state.statusFilter);
+        return `<div class="page-head"><div><p class="eyebrow">MANAJEMEN TUGAS</p><h1 class="page-title">${title}</h1><p class="page-subtitle">${subtitle}</p></div>${['master', 'atasan'].includes(state.profile.role) ? '<button class="button button-primary" type="button" data-action="create-task">＋ Buat tugas baru</button>' : ''}</div><div class="panel-filters"><select id="status-filter" class="filter-select" aria-label="Filter status">${statusOptions(state.statusFilter)}</select><span class="table-muted">${tasks.length} tugas ditampilkan</span></div><div class="task-cards" style="margin-top:16px">${tasks.length ? tasks.map(taskCard).join('') : emptyTemplate('☑', 'Tidak ada tugas', 'Belum ada tugas dengan status tersebut.')}</div>`;
+      }
+
+      function taskCard(task) {
+        const isOwner = task.creator_id === state.profile.id || state.profile.role === 'master';
+        const canSubmit = state.profile.role === 'admin' && task.assignee_id === state.profile.id && ['assigned', 'revision'].includes(task.status);
+        const canValidate = ['master', 'atasan'].includes(state.profile.role) && isOwner && task.status === 'submitted';
+        const canVerify = state.profile.role === 'master' && task.status === 'validated';
+        let action = '<button class="button button-quiet" data-action="open-task" data-id="' + task.id + '">Detail</button>';
+        if (canSubmit) action = `<button class="button button-primary" data-action="submit-task" data-id="${task.id}">Kirim laporan</button>`;
+        if (canValidate) action = `<button class="button button-primary" data-action="validate-task" data-id="${task.id}">Validasi</button>`;
+        if (canVerify) action = `<button class="button button-primary" data-action="verify-task" data-id="${task.id}">Verifikasi</button>`;
+        return `<article class="task-card"><div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><h3>${esc(task.title)}</h3>${statusBadge(task.status)}</div><p>${esc(task.description)}</p><div class="task-meta"><span>◷ Tenggat ${day(task.due_date)}</span><span>•</span><span>${state.profile.role === 'admin' ? `Dibuat oleh ${esc(task.creator?.name || '—')}` : `Admin: ${esc(task.assignee?.name || '—')}`}</span></div></div><div class="task-card-actions">${action}</div></article>`;
+      }
+
+      function taskDetailTemplate() {
+        const task = taskForId(state.selectedTaskId);
+        if (!task) return `<div class="empty-state"><div class="empty-icon">!</div><h3>Tugas tidak ditemukan</h3><p>Silakan kembali ke daftar tugas.</p><button class="button button-quiet" style="margin-top:16px" data-nav="tasks">Kembali</button></div>`;
+        const isOwner = task.creator_id === state.profile.id || state.profile.role === 'master';
+        const canEdit = ['master', 'atasan'].includes(state.profile.role) && isOwner;
+        const canSubmit = state.profile.role === 'admin' && task.assignee_id === state.profile.id && ['assigned', 'revision'].includes(task.status);
+        const canValidate = ['master', 'atasan'].includes(state.profile.role) && isOwner && task.status === 'submitted';
+        const canVerify = state.profile.role === 'master' && task.status === 'validated';
+        const report = task.report ? `<section class="report-box"><h3>Laporan dari ${esc(task.assignee?.name || 'Admin')}</h3><p>${esc(task.report.summary)}</p>${task.report.attachment ? `<button class="button button-quiet attachment-button" data-action="download" data-id="${task.id}">⇩ Unduh ${esc(task.report.attachment.name)}</button>` : ''}<p class="helper" style="margin-top:10px">Dikirim ${moment(task.report.submitted_at)}</p></section>` : '';
+        const validation = task.validation ? `<div class="status-callout ${task.validation.decision}"><strong>${task.validation.decision === 'revision' ? 'Perlu perbaikan' : 'Laporan telah divalidasi'}</strong><br />oleh ${esc(profileForId(task.validation.by)?.name || '—')} · ${moment(task.validation.at)}${task.validation.notes ? `<div class="approval-note">${esc(task.validation.notes)}</div>` : ''}</div>` : '';
+        const verification = task.verification ? `<div class="status-callout validated"><strong>Terverifikasi final</strong><br />oleh ${esc(profileForId(task.verification.by)?.name || '—')} · ${moment(task.verification.at)}${task.verification.notes ? `<div class="approval-note">${esc(task.verification.notes)}</div>` : ''}</div>` : '';
+        return `<div class="page-head"><div><button class="action-link" data-nav="tasks">← Kembali ke daftar tugas</button><p class="eyebrow" style="margin-top:16px">DETAIL TUGAS</p></div><div class="panel-filters">${canEdit ? `<button class="button button-quiet" data-action="edit-task" data-id="${task.id}">Edit tugas</button>` : ''}${canSubmit ? `<button class="button button-primary" data-action="submit-task" data-id="${task.id}">Kirim laporan</button>` : ''}${canValidate ? `<button class="button button-primary" data-action="validate-task" data-id="${task.id}">Validasi laporan</button>` : ''}${canVerify ? `<button class="button button-primary" data-action="verify-task" data-id="${task.id}">Verifikasi final</button>` : ''}</div></div><section class="task-detail-grid"><article class="card detail-card"><div style="display:flex;gap:11px;align-items:flex-start;justify-content:space-between"><div><h1>${esc(task.title)}</h1>${statusBadge(task.status)}</div></div><p class="detail-description">${esc(task.description)}</p><div class="detail-meta"><div><span class="meta-label">Admin penanggung jawab</span><span class="meta-value">${esc(task.assignee?.name || '—')}</span></div><div><span class="meta-label">Pembuat tugas</span><span class="meta-value">${esc(task.creator?.name || '—')}</span></div><div><span class="meta-label">Tenggat waktu</span><span class="meta-value">${day(task.due_date)}</span></div></div>${report}</article><aside class="card"><section class="side-info"><h3>Alur persetujuan</h3><p>${statusBadge('assigned')} &nbsp; Admin menerima tugas</p><p>${statusBadge('submitted')} &nbsp; Atasan memvalidasi laporan</p><p>${statusBadge('verified')} &nbsp; Master verifikasi final</p></section><section class="side-info"><h3>Riwayat persetujuan</h3>${validation || '<p>Belum ada validasi dari atasan.</p>'}${verification || ''}</section></aside></section>`;
+      }
+
+      function usersTemplate() {
+        const profiles = state.profiles.slice().sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
+        const invites = state.invites;
+        const accountCard = (p) => `<article class="account-card ${p.active ? '' : 'inactive'}"><div class="account-detail"><div class="avatar">${initials(p.name)}</div><div><h3>${esc(p.name)} <span class="role-chip">${ROLE_LABEL[p.role]}</span></h3><p>${esc(p.email)}${p.active ? '' : ' · Nonaktif / menunggu aktivasi'}</p></div></div><div class="account-actions"><button class="button button-quiet" data-action="edit-user" data-id="${p.id}">Edit</button></div></article>`;
+        const inviteCard = (inv) => `<article class="account-card"><div class="account-detail"><div class="avatar">${initials(inv.name)}</div><div><h3>${esc(inv.name)} <span class="role-chip">${ROLE_LABEL[inv.role]}</span></h3><p>${esc(inv.email)} · Menunggu pendaftaran</p></div></div><div class="account-actions"><button class="button button-quiet button-danger" data-action="cancel-invite" data-id="${inv.id}">Batalkan</button></div></article>`;
+        return `<div class="page-head"><div><p class="eyebrow">PENGATURAN AKSES</p><h1 class="page-title">Manajemen Akun</h1><p class="page-subtitle">Undang anggota baru dan tentukan peran aksesnya di dalam Approval Hub.</p></div><button class="button button-primary" data-action="create-invite">＋ Undang akun</button></div><div class="account-list">${profiles.map(accountCard).join('')}</div>${invites.length ? `<p class="section-label">UNDANGAN MENUNGGU PENDAFTARAN</p><div class="account-list">${invites.map(inviteCard).join('')}</div>` : ''}`;
+      }
+
+      function emptyTemplate(icon, title, copy) { return `<div class="empty-state"><div class="empty-icon">${icon}</div><h3>${title}</h3><p>${copy}</p></div>`; }
+
+      function openModal(title, subtitle, body, footer = '') {
+        $('#modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-head"><div><h2>${esc(title)}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div><button class="icon-button" type="button" data-action="close-modal" aria-label="Tutup">×</button></header><div class="modal-body">${body}</div>${footer ? `<footer class="modal-footer">${footer}</footer>` : ''}</section></div>`;
+      }
+      function closeModal() { $('#modal-root').innerHTML = ''; }
+
+      function taskModal(task = null) {
+        const edit = Boolean(task);
+        const admins = activeAdmins();
+        if (!admins.length) { toast('Undang atau aktifkan setidaknya satu akun Admin terlebih dahulu.', true); return; }
+        openModal(edit ? 'Edit tugas' : 'Buat tugas baru', edit ? 'Perubahan akan langsung terlihat oleh admin tujuan.' : 'Tugaskan pekerjaan kepada salah satu akun admin.', `<form id="task-form" class="form-stack"><input type="hidden" name="id" value="${task?.id || ''}" /><div class="form-grid"><label class="full">Judul tugas<input name="title" required maxlength="150" value="${esc(task?.title || '')}" placeholder="Contoh: Rekap laporan mingguan" /></label><label class="full">Deskripsi tugas<textarea name="description" required maxlength="5000" placeholder="Jelaskan hasil yang diharapkan, cakupan, atau panduan kerja.">${esc(task?.description || '')}</textarea></label><label>Admin penanggung jawab<select name="assignee_id" required>${admins.map((p) => `<option value="${p.id}" ${task?.assignee_id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label>Tenggat waktu<input type="date" min="${todayISO()}" name="due_date" required value="${task?.due_date || todayISO()}" /></label></div></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="task-form" type="submit">${edit ? 'Simpan perubahan' : 'Buat tugas'}</button>`);
+      }
+
+      function submitModal(task) {
+        openModal('Kirim laporan', `Tugas: ${task.title}`, `<form id="submit-form" class="form-stack"><input type="hidden" name="id" value="${task.id}" /><label>Ringkasan laporan<textarea name="summary" required maxlength="5000" placeholder="Jelaskan pekerjaan yang sudah dilakukan, hasil, dan catatan penting.">${esc(task.report?.summary || '')}</textarea></label><label class="file-control">Lampiran (opsional)<span class="helper">Maksimal sekitar 4 MB. Lampiran sebelumnya akan diganti jika Anda memilih berkas baru.</span><input type="file" name="attachment" /></label></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="submit-form" type="submit">Kirim untuk validasi</button>`);
+      }
+
+      function validateModal(task) {
+        openModal('Validasi laporan', `Periksa laporan dari ${task.assignee?.name || 'Admin'} sebelum mengambil keputusan.`, `<form id="validate-form" class="form-stack"><input type="hidden" name="id" value="${task.id}" /><label>Keputusan<select name="decision"><option value="validated">Validasi dan teruskan ke Master</option><option value="revision">Kembalikan untuk perbaikan</option></select></label><label>Catatan untuk admin <span class="helper">Wajib diisi jika meminta perbaikan.</span><textarea name="notes" maxlength="3000" placeholder="Berikan konteks atas keputusan Anda."></textarea></label></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="validate-form" type="submit">Simpan validasi</button>`);
+      }
+
+      function verifyModal(task) {
+        openModal('Verifikasi final', `Laporan “${task.title}” telah tervalidasi oleh atasan.`, `<form id="verify-form" class="form-stack"><input type="hidden" name="id" value="${task.id}" /><div class="status-callout validated"><strong>Siap diverifikasi</strong><br />Tindakan ini menandai laporan sebagai selesai dan terverifikasi final.</div><label>Catatan verifikasi <span class="helper">Opsional</span><textarea name="notes" maxlength="3000" placeholder="Contoh: Disetujui untuk arsip periode ini."></textarea></label></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="verify-form" type="submit">Verifikasi final</button>`);
+      }
+
+      function userModal(profile) {
+        openModal('Edit akun', 'Ubah nama, email, peran, atau status akun.', `<form id="user-form" class="form-stack"><input type="hidden" name="id" value="${profile.id}" /><div class="form-grid"><label>Nama lengkap<input name="name" required maxlength="100" value="${esc(profile.name)}" /></label><label>Email<input type="email" name="email" required value="${esc(profile.email)}" /></label><label>Peran<select name="role"><option value="admin" ${profile.role === 'admin' ? 'selected' : ''}>Admin</option><option value="atasan" ${profile.role === 'atasan' ? 'selected' : ''}>Atasan</option><option value="master" ${profile.role === 'master' ? 'selected' : ''}>Master</option></select></label><label class="full">Status akun<select name="active"><option value="true" ${profile.active ? 'selected' : ''}>Aktif</option><option value="false" ${!profile.active ? 'selected' : ''}>Nonaktif</option></select></label></div></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="user-form" type="submit">Simpan akun</button>`);
+      }
+
+      function inviteModal() {
+        openModal('Undang akun baru', 'Beri tahu email berikut ke orangnya. Setelah mereka mendaftar dengan email ini, akun langsung aktif dengan peran yang Anda tentukan.', `<form id="invite-form" class="form-stack"><label>Nama lengkap<input name="name" required maxlength="100" /></label><label>Email<input type="email" name="email" required /></label><label>Peran<select name="role"><option value="admin">Admin</option><option value="atasan">Atasan</option><option value="master">Master</option></select></label></form>`, `<button class="button button-quiet" data-action="close-modal">Batal</button><button class="button button-primary" form="invite-form" type="submit">Kirim undangan</button>`);
+      }
+
+      async function afterMutation(message, targetDetail = null) {
+        await refreshData();
+        if (targetDetail) { state.view = 'detail'; state.selectedTaskId = targetDetail; }
+        closeModal();
+        render();
+        toast(message);
+      }
+
+      async function downloadAttachment(task) {
+        try {
+          const path = task.report?.attachment?.path;
+          if (!path) throw new Error('Lampiran tidak ditemukan.');
+          const { data, error } = await sb.storage.from('attachments').createSignedUrl(path, 120);
+          if (error) throw error;
+          const anchor = document.createElement('a');
+          anchor.href = data.signedUrl; anchor.download = task.report.attachment.name; anchor.target = '_blank';
+          document.body.append(anchor); anchor.click(); anchor.remove();
+        } catch (error) { toast(error.message || 'Lampiran tidak dapat diunduh.', true); }
+      }
+
+      function fileToPath(taskId, file) { return `${taskId}/${Date.now()}_${file.name}`.replace(/\s+/g, '_'); }
+
+      // ------------------------------------------------------------
+      // Auth & tampilan login/app
+      // ------------------------------------------------------------
+      function resetForm(id, defaultText) {
+        const form = $('#' + id);
+        if (form) form.reset();
+        const btn = form?.querySelector('[type="submit"]');
+        if (btn) { btn.disabled = false; btn.textContent = defaultText; }
+      }
+
+      function showLogin() {
+        $('#app-view').classList.add('hidden');
+        $('#login-view').classList.remove('hidden');
+        resetForm('login-form', 'Masuk ke Approval Hub →');
+        resetForm('signup-form', 'Daftar & masuk →');
+      }
+
+      async function enterApp() {
+        await refreshData();
+        subscribeRealtime();
+        startFallbackRefresh();
+        state.view = 'dashboard';
+        render();
+      }
+
+      sb.auth.onAuthStateChange(async (event, session) => {
+        state.session = session;
+        if (!session) {
+          window.clearInterval(refreshTimer);
+          if (taskChannel) { sb.removeChannel(taskChannel); taskChannel = null; }
+          state.profile = null; state.tasks = []; state.profiles = []; state.invites = [];
+          showLogin();
+          return;
+        }
+        try {
+          const { data: profile, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+          if (error) throw error;
+          state.profile = profile;
+          if (!profile.active) {
+            toast('Akun Anda terdaftar tapi belum diaktifkan Master. Hubungi Master untuk aktivasi.', true);
+            await sb.auth.signOut();
+            return;
+          }
+          await enterApp();
+        } catch (err) {
+          toast(err.message || 'Gagal memuat profil akun.', true);
+          await sb.auth.signOut();
+        }
+      });
+
+      // ------------------------------------------------------------
+      // Event delegation
+      // ------------------------------------------------------------
+      document.addEventListener('click', async (event) => {
+        const actionTarget = event.target.closest('[data-action], [data-nav]');
+        if (!actionTarget) return;
+        const nav = actionTarget.dataset.nav;
+        const action = actionTarget.dataset.action;
+        if (nav) { state.view = nav; state.selectedTaskId = null; $('.sidebar')?.classList.remove('open'); render(); return; }
+        if (!action) return;
+        if (action === 'close-modal') { if (event.target === actionTarget || actionTarget.tagName === 'BUTTON') closeModal(); return; }
+        if (action === 'create-task') return taskModal();
+        if (action === 'edit-task') return taskModal(taskForId(actionTarget.dataset.id));
+        if (action === 'submit-task') return submitModal(taskForId(actionTarget.dataset.id));
+        if (action === 'validate-task') return validateModal(taskForId(actionTarget.dataset.id));
+        if (action === 'verify-task') return verifyModal(taskForId(actionTarget.dataset.id));
+        if (action === 'create-invite') return inviteModal();
+        if (action === 'edit-user') return userModal(profileForId(actionTarget.dataset.id));
+        if (action === 'cancel-invite') {
+          try { const { error } = await sb.from('invites').delete().eq('id', actionTarget.dataset.id); if (error) throw error; await afterMutation('Undangan dibatalkan.'); }
+          catch (error) { toast(error.message || 'Gagal membatalkan undangan.', true); }
+          return;
+        }
+        if (action === 'open-task') { state.selectedTaskId = actionTarget.dataset.id; state.view = 'detail'; render(); return; }
+        if (action === 'download') return downloadAttachment(taskForId(actionTarget.dataset.id));
+        if (action === 'refresh') { try { await refreshData(); render(); toast('Data terbaru berhasil dimuat.'); } catch (e) { toast(e.message || 'Data tidak dapat dimuat.', true); } return; }
+      });
+
+      document.addEventListener('change', (event) => {
+        if (event.target.id === 'status-filter') { state.statusFilter = event.target.value; render(); }
+      });
+
+      $('#show-signup').addEventListener('click', () => { $('#login-section').classList.add('hidden'); $('#signup-section').classList.remove('hidden'); });
+      $('#show-login').addEventListener('click', () => { $('#signup-section').classList.add('hidden'); $('#login-section').classList.remove('hidden'); });
+
+      document.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (!['login-form', 'signup-form', 'task-form', 'submit-form', 'validate-form', 'verify-form', 'user-form', 'invite-form'].includes(form.id)) return;
+        event.preventDefault();
+        const button = form.querySelector('[type="submit"]') || document.querySelector(`[form="${form.id}"]`);
+        const originalText = button?.textContent;
+        if (button) { button.disabled = true; button.textContent = 'Memproses…'; }
+        try {
+          const values = Object.fromEntries(new FormData(form));
+
+          if (form.id === 'login-form') {
+            const { error } = await sb.auth.signInWithPassword({ email: values.email, password: values.password });
+            if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Email atau kata sandi salah.' : error.message);
+            toast('Berhasil masuk. Selamat bekerja!');
+          }
+
+          if (form.id === 'signup-form') {
+            if (values.password !== values.confirm) throw new Error('Konfirmasi kata sandi tidak sama.');
+            const { data, error } = await sb.auth.signUp({ email: values.email, password: values.password });
+            if (error) throw new Error(error.message);
+            if (data.session) { toast('Pendaftaran berhasil.'); }
+            else { toast('Pendaftaran berhasil. Cek email Anda untuk konfirmasi sebelum masuk.'); $('#signup-section').classList.add('hidden'); $('#login-section').classList.remove('hidden'); }
+          }
+
+          if (form.id === 'task-form') {
+            const id = values.id;
+            const { data, error } = id
+              ? await sb.rpc('update_task', { p_task_id: id, p_title: values.title, p_description: values.description, p_assignee_id: values.assignee_id, p_due_date: values.due_date })
+              : await sb.rpc('create_task', { p_title: values.title, p_description: values.description, p_assignee_id: values.assignee_id, p_due_date: values.due_date });
+            if (error) throw new Error(error.message);
+            await afterMutation(id ? 'Tugas berhasil diperbarui.' : 'Tugas baru berhasil dibuat.', data.id);
+          }
+
+          if (form.id === 'submit-form') {
+            const id = values.id;
+            const file = form.elements.attachment.files[0];
+            let attachment = null;
+            if (file) {
+              if (file.size > 4 * 1024 * 1024) throw new Error('Ukuran lampiran melebihi 4 MB.');
+              const path = fileToPath(id, file);
+              const { error: upErr } = await sb.storage.from('attachments').upload(path, file, { upsert: true });
+              if (upErr) throw new Error('Lampiran gagal diunggah: ' + upErr.message);
+              attachment = { path, name: file.name, type: file.type || 'application/octet-stream', size: file.size };
+            } else if (taskForId(id)?.report?.attachment) {
+              attachment = taskForId(id).report.attachment;
+            }
+            const { error } = await sb.rpc('submit_report', { p_task_id: id, p_summary: values.summary, p_attachment_path: attachment?.path ?? null, p_attachment_name: attachment?.name ?? null, p_attachment_type: attachment?.type ?? null, p_attachment_size: attachment?.size ?? null });
+            if (error) throw new Error(error.message);
+            await afterMutation('Laporan berhasil dikirim untuk validasi.', id);
+          }
+
+          if (form.id === 'validate-form') {
+            const id = values.id;
+            const { error } = await sb.rpc('validate_task', { p_task_id: id, p_decision: values.decision, p_notes: values.notes || '' });
+            if (error) throw new Error(error.message);
+            await afterMutation(values.decision === 'validated' ? 'Laporan tervalidasi dan diteruskan ke Master.' : 'Laporan dikembalikan untuk perbaikan.', id);
+          }
+
+          if (form.id === 'verify-form') {
+            const id = values.id;
+            const { error } = await sb.rpc('verify_task', { p_task_id: id, p_notes: values.notes || '' });
+            if (error) throw new Error(error.message);
+            await afterMutation('Laporan berhasil diverifikasi final.', id);
+          }
+
+          if (form.id === 'invite-form') {
+            const { error } = await sb.rpc('create_invite', { p_email: values.email, p_name: values.name, p_role: values.role });
+            if (error) throw new Error(error.message);
+            await afterMutation('Undangan berhasil dikirim.');
+          }
+
+          if (form.id === 'user-form') {
+            const id = values.id;
+            const { error: updErr } = await sb.from('profiles').update({ name: values.name.trim(), role: values.role, active: values.active !== 'false' }).eq('id', id);
+            if (updErr) throw new Error(updErr.message);
+            const current = profileForId(id);
+            if (current && values.email.trim().toLowerCase() !== current.email.toLowerCase()) {
+              const { error: emailErr } = await sb.rpc('update_account_email', { p_profile_id: id, p_new_email: values.email });
+              if (emailErr) throw new Error(emailErr.message);
+            }
+            if (id === state.profile.id) {
+              const { data: fresh } = await sb.from('profiles').select('*').eq('id', id).single();
+              if (fresh) state.profile = fresh;
+              if (state.profile.role !== 'master' && state.view === 'users') state.view = 'dashboard';
+            }
+            await afterMutation('Akun berhasil diperbarui.');
+          }
+        } catch (error) {
+          toast(error.message || 'Terjadi kesalahan.', true);
+          if (button) { button.disabled = false; button.textContent = originalText; }
+        }
+      });
+
+      $('.password-toggle').addEventListener('click', () => { const input = $('#login-password'); input.type = input.type === 'password' ? 'text' : 'password'; });
+      $('#logout-button').addEventListener('click', async () => { await sb.auth.signOut(); closeModal(); });
+      $('#mobile-menu').addEventListener('click', () => $('.sidebar').classList.toggle('open'));
+      window.addEventListener('focus', () => { if (state.session) queueRefresh(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && state.session) queueRefresh(); });
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && $('#modal-root').children.length) closeModal(); });
+    </script>
+  </body>
+</html>
